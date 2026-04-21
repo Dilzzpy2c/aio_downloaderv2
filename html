@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIO Downloader V2 - Final Stable</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            min-height: 100vh;
+            color: #f8fafc;
+        }
+
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 1.5rem;
+        }
+
+        .gradient-text {
+            background: linear-gradient(90deg, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .loader {
+            border-top-color: #38bdf8;
+            animation: spinner 0.6s linear infinite;
+        }
+
+        @keyframes spinner {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .download-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(56, 189, 248, 0.2);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-3xl mx-auto">
+        <!-- Header -->
+        <header class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-extrabold mb-4 gradient-text">AIO Downloader V2</h1>
+            <p class="text-gray-400 text-lg font-medium">Download Tanpa Batas dari Media Sosial Favoritmu</p>
+        </header>
+
+        <!-- Main Input Section -->
+        <div class="glass-card p-6 md:p-8 shadow-2xl mb-8 border-t border-sky-500/20">
+            <div class="flex flex-col gap-4">
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                        <i class="fas fa-link text-sky-500/50"></i>
+                    </div>
+                    <input type="text" id="urlInput" 
+                        class="block w-full pl-11 pr-4 py-4 bg-slate-900/50 border border-slate-700 rounded-xl focus:ring-2 focus:ring-sky-500 focus:border-transparent transition-all outline-none text-white placeholder-gray-500" 
+                        placeholder="Tempel link video (TikTok, Instagram, YouTube)...">
+                </div>
+                <button onclick="handleDownload()" id="downloadBtn" 
+                    class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-4 rounded-xl shadow-lg shadow-sky-900/40 transition-all flex items-center justify-center gap-3 active:scale-[0.98]">
+                    <span id="btnText">Ambil Video</span>
+                    <i class="fas fa-bolt text-yellow-400"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingState" class="hidden text-center py-10">
+            <div class="loader ease-linear rounded-full border-4 border-t-4 border-slate-700 h-14 w-14 mb-4 mx-auto"></div>
+            <p class="text-sky-400 font-medium animate-pulse" id="loadingText">Menghubungkan ke server...</p>
+        </div>
+
+        <!-- Result Container -->
+        <div id="resultContainer" class="hidden space-y-6 animate-in fade-in duration-500">
+            <div class="glass-card p-6 overflow-hidden">
+                <div class="flex flex-col md:flex-row gap-6">
+                    <!-- Thumbnail -->
+                    <div id="thumbnailContainer" class="w-full md:w-52 h-52 bg-slate-800 rounded-2xl overflow-hidden flex-shrink-0 shadow-inner relative">
+                        <img id="videoThumb" src="" alt="Video Preview" class="w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent"></div>
+                    </div>
+                    
+                    <!-- Details -->
+                    <div class="flex-grow">
+                        <h2 id="videoTitle" class="text-xl font-bold mb-3 leading-tight line-clamp-3 text-sky-50">Memuat judul...</h2>
+                        
+                        <div class="flex items-center gap-2 mb-5">
+                            <span class="px-3 py-1 bg-sky-500/10 rounded-lg text-[10px] font-bold text-sky-400 border border-sky-400/20 tracking-wider uppercase">V2 API Active</span>
+                        </div>
+                        
+                        <div id="linksContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <!-- Tombol download akan muncul di sini -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Error Message -->
+        <div id="errorMessage" class="hidden bg-red-500/10 border border-red-500/30 text-red-400 p-5 rounded-2xl text-center shadow-xl">
+            <div class="flex items-center justify-center gap-2 mb-1">
+                <i class="fas fa-exclamation-triangle"></i>
+                <span class="font-bold">Opps! Terjadi Masalah</span>
+            </div>
+            <p id="errorText" class="text-sm opacity-80"></p>
+            <button onclick="handleDownload()" class="mt-3 text-xs underline hover:text-white">Coba lagi</button>
+        </div>
+
+        <!-- Footer -->
+        <footer class="mt-16 text-center">
+            <p class="text-gray-500 text-xs tracking-widest uppercase mb-2">&copy; 2026 AIO Downloader V2</p>
+            <p class="text-gray-600 text-[10px]">Layanan ini menggunakan SXTREAM API untuk pemrosesan multimedia.</p>
+        </footer>
+    </div>
+
+    <script>
+        const urlInput = document.getElementById('urlInput');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const loadingState = document.getElementById('loadingState');
+        const resultContainer = document.getElementById('resultContainer');
+        const errorMessage = document.getElementById('errorMessage');
+        const errorText = document.getElementById('errorText');
+        const loadingText = document.getElementById('loadingText');
+
+        async function handleDownload() {
+            const url = urlInput.value.trim();
+            if (!url) {
+                alert("Silakan masukkan tautan video terlebih dahulu!");
+                return;
+            }
+
+            // Reset UI
+            errorMessage.classList.add('hidden');
+            resultContainer.classList.add('hidden');
+            loadingState.classList.remove('hidden');
+            downloadBtn.disabled = true;
+            loadingText.textContent = "Menganalisis tautan...";
+
+            const targetUrl = `https://api.sxtream.my.id/downloader/aio-v2?url=${encodeURIComponent(url)}`;
+            
+            try {
+                // Strategi 1: Coba fetch langsung (beberapa browser/lingkungan mengizinkan)
+                let response = await fetch(targetUrl);
+                
+                if (!response.ok) throw new Error("Direct fetch failed");
+                
+                const data = await response.json();
+                processApiResponse(data);
+                
+            } catch (err) {
+                console.warn("Strategi 1 gagal, mencoba Strategi 2 (Proxy)...");
+                loadingText.textContent = "Menggunakan jalur cadangan...";
+                
+                try {
+                    // Strategi 2: Menggunakan AllOrigins Proxy dengan cache-busting
+                    const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}&disableCache=true`;
+                    const proxyResponse = await fetch(proxyUrl);
+                    
+                    if (!proxyResponse.ok) throw new Error("Proxy fetch failed");
+                    
+                    const proxyData = await proxyResponse.json();
+                    
+                    if (proxyData.contents) {
+                        const actualData = JSON.parse(proxyData.contents);
+                        processApiResponse(actualData);
+                    } else {
+                        throw new Error("Proxy returned empty content");
+                    }
+                } catch (proxyErr) {
+                    console.error("Semua strategi gagal:", proxyErr);
+                    showError("API sedang sibuk atau URL tidak didukung. Pastikan link yang Anda masukkan benar.");
+                }
+            } finally {
+                loadingState.classList.add('hidden');
+                downloadBtn.disabled = false;
+            }
+        }
+
+        function processApiResponse(data) {
+            // SXTREAM API biasanya mengembalikan status true jika berhasil
+            if (data && (data.status === true || data.status === "true")) {
+                if (data.result) {
+                    displayResult(data.result);
+                } else {
+                    showError("Data video tidak ditemukan dalam respon server.");
+                }
+            } else {
+                // Jika status false, tampilkan pesan error dari API jika ada
+                const msg = data.message || "Tautan tidak valid atau tidak didukung oleh sistem kami.";
+                showError(msg);
+            }
+        }
+
+        function displayResult(res) {
+            // Update Judul & Thumbnail
+            document.getElementById('videoTitle').textContent = res.title || "Video Tanpa Judul";
+            const thumbImg = document.getElementById('videoThumb');
+            thumbImg.src = res.thumbnail || 'https://via.placeholder.com/400x400/1e293b/38bdf8?text=Preview+Error';
+            
+            const linksContainer = document.getElementById('linksContainer');
+            linksContainer.innerHTML = '';
+
+            const medias = res.medias || [];
+
+            if (medias.length === 0) {
+                linksContainer.innerHTML = '<p class="text-gray-500 italic col-span-2 py-4">Link download tidak tersedia.</p>';
+            } else {
+                medias.forEach((media, index) => {
+                    const btn = document.createElement('a');
+                    btn.href = media.url;
+                    btn.target = "_blank";
+                    btn.rel = "noopener noreferrer";
+                    btn.className = "download-item flex items-center justify-between p-4 bg-slate-800/80 hover:bg-sky-900/40 rounded-xl border border-slate-700 transition-all group";
+                    
+                    // Deteksi audio atau video
+                    const isAudio = (media.extension && media.extension.includes('mp3')) || (media.quality && media.quality.includes('kbps'));
+                    const icon = isAudio ? 'fa-music' : 'fa-video';
+                    const quality = media.quality || media.extension || "Download";
+
+                    btn.innerHTML = `
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-lg bg-sky-500/10 flex items-center justify-center">
+                                <i class="fas ${icon} text-sky-400 text-sm"></i>
+                            </div>
+                            <div class="flex flex-col">
+                                <span class="font-bold text-white text-sm tracking-tight">${quality.toUpperCase()}</span>
+                                <span class="text-[10px] text-gray-500 uppercase">${media.extension || 'file'}</span>
+                            </div>
+                        </div>
+                        <i class="fas fa-download text-slate-600 group-hover:text-sky-400 transition-colors"></i>
+                    `;
+                    linksContainer.appendChild(btn);
+                });
+            }
+
+            resultContainer.classList.remove('hidden');
+            errorMessage.classList.add('hidden');
+            
+            // Scroll otomatis ke hasil (untuk mobile)
+            setTimeout(() => {
+                resultContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 100);
+        }
+
+        function showError(msg) {
+            errorText.textContent = msg;
+            errorMessage.classList.remove('hidden');
+            resultContainer.classList.add('hidden');
+        }
+
+        urlInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleDownload();
+        });
+    </script>
+</body>
+</html>
